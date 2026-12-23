@@ -2,7 +2,8 @@ import { AudioSession } from '@livekit/react-native';
 import * as Store from 'expo-secure-store';
 import { RemoteAudioTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, SafeAreaView, Share, Text, TextInput, View } from 'react-native';
+import { FlatList, Platform, SafeAreaView, Share, Text, TextInput, View } from 'react-native';
+import { AudioMeter } from './AudioMeter';
 import { Action } from './UI';
 
 const API = process.env.EXPO_PUBLIC_API_URL;
@@ -31,6 +32,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
   const [tracks, setTracks] = useState<Set<string>>(new Set());
   const [speaking, setSpeaking] = useState<Set<string>>(new Set());
   const [muted, setMuted] = useState<Set<string>>(new Set());
+  const [monitorId, setMonitorId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [refreshError, setRefreshError] = useState('');
@@ -74,6 +76,10 @@ export default function Admin({ onBack }: { onBack: () => void }) {
     }
   }, []);
 
+  useEffect(() => {
+    setMonitorId(current => current && tracks.has(current) ? current : tracks.values().next().value ?? null);
+  }, [tracks]);
+
   async function attempt(fn: () => Promise<void>) {
     setBusy(true); setError('');
     try { await fn(); }
@@ -92,6 +98,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
     audio.current.clear();
     silent.current.clear();
     setTracks(new Set()); setSpeaking(new Set()); setMuted(new Set());
+    setMonitorId(null);
   }
 
   async function listen() {
@@ -103,7 +110,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
       if (room.current !== r || track.kind !== Track.Kind.Audio) return;
       const remote = track as RemoteAudioTrack;
       audio.current.set(participant.identity, remote);
-      if (silent.current.has(participant.identity)) remote.setVolume(0);
+      remote.setVolume(silent.current.has(participant.identity) ? 0 : 1);
       setTracks(new Set(audio.current.keys()));
     });
     r.on(RoomEvent.TrackUnsubscribed, (track, _publication, participant) => {
@@ -130,7 +137,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
     });
     try {
       const grant = await request<Grant>('/admin/listen', 'POST', token);
-      await AudioSession.configureAudio({ ios: { defaultOutput: 'speaker' } });
+      await AudioSession.setDefaultRemoteAudioTrackVolume(1);
       await AudioSession.startAudioSession();
       await r.connect(grant.url, grant.token, { autoSubscribe: true });
       if (room.current === r) setConnection('on');
@@ -162,12 +169,18 @@ export default function Admin({ onBack }: { onBack: () => void }) {
     } catch { setError('Could not change this stream’s volume.'); }
   }
 
+  async function useSpeaker() {
+    await AudioSession.selectAudioOutput(Platform.OS === 'ios' ? 'force_speaker' : 'speaker');
+  }
+
   async function forget() {
     await Store.deleteItemAsync(STORAGE);
     setToken(null); setCircle(null); setName('');
   }
 
   const members = circle?.members.filter(m => m.id !== circle.me) ?? [];
+  const monitorTrack = monitorId ? audio.current.get(monitorId) : undefined;
+  const monitorName = members.find(m => m.id === monitorId)?.name;
   const on = connection !== 'off';
   const title = { color: '#102A33', fontSize: 28, fontWeight: '700' as const };
   const header = (
@@ -188,6 +201,11 @@ export default function Admin({ onBack }: { onBack: () => void }) {
           onPress={() => void attempt(on ? stop : listen)} />
         <Text>{connection === 'on' ? 'Listening to live broadcasters' : connection === 'off'
           ? 'Listening is off' : connection === 'reconnecting' ? 'Reconnecting audio…' : 'Connecting audio…'}</Text>
+        {connection === 'on' && <>
+          <Action secondary label="Use device speaker" disabled={busy} onPress={() => void attempt(useSpeaker)} />
+          {monitorTrack && <AudioMeter key={monitorId} track={monitorTrack}
+            label={`Received audio${monitorName ? ' · ' + monitorName : ''}`} />}
+        </>}
         <Text style={{ fontSize: 20, fontWeight: '700', color: '#102A33' }}>Broadcasters ({members.length})</Text>
       </> : <Text>Loading your circle…</Text>}
       {!!(error || refreshError) && <Text accessibilityLiveRegion="polite" style={{ color: '#B3261E' }}>{error || refreshError}</Text>}
@@ -205,6 +223,8 @@ export default function Admin({ onBack }: { onBack: () => void }) {
               : speaking.has(item.id) ? 'Speaking' : 'Audio connected' : item.live ? 'Live · waiting for audio' : 'Offline'}</Text>
             {tracks.has(item.id) && <Action secondary label={muted.has(item.id) ? 'Unmute' : 'Mute'}
               onPress={() => toggle(item.id)} />}
+            {tracks.has(item.id) && monitorId !== item.id && <Action secondary label="Monitor sound"
+              onPress={() => setMonitorId(item.id)} />}
           </View>
         )}
         ListFooterComponent={<View style={{ gap: 12, paddingTop: 12 }}>

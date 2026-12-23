@@ -1,8 +1,9 @@
 import { AudioSession } from '@livekit/react-native';
 import * as Store from 'expo-secure-store';
-import { Room, RoomEvent, Track } from 'livekit-client';
+import { LocalAudioTrack, Room, RoomEvent } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
+import { AudioMeter } from './AudioMeter';
 
 const API = process.env.EXPO_PUBLIC_API_URL;
 type Circle = { name: string; code: string; me: string; role: string; members: { id: string; name: string }[] };
@@ -14,7 +15,7 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
   const [session, setSession] = useState<Session | null>(null);
   const [form, setForm] = useState({ name: '', code: '' });
   const [switching, setSwitching] = useState(false);
-  const [level, setLevel] = useState('Checking microphone input');
+  const [micTrack, setMicTrack] = useState<LocalAudioTrack | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const room = useRef<Room | null>(null);
@@ -37,39 +38,11 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
     void api('/circle').then(setCircle).catch(e => setError(e.message));
   }, [token]);
 
-  useEffect(() => {
-    const r = room.current;
-    if (!session || !r) return;
-    if (!session.mic) { setLevel('Microphone muted'); return; }
-    let active = true, pending = false;
-    const sample = async () => {
-      if (!active || pending || room.current !== r) return;
-      pending = true;
-      try {
-        const track = r.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
-        const report = await track?.getRTCStatsReport();
-        let value: number | undefined;
-        report?.forEach(stat => {
-          const s = stat as { type?: string; kind?: string; mediaType?: string; audioLevel?: number };
-          if (s.type === 'media-source' && (s.kind === 'audio' || s.mediaType === 'audio')
-            && typeof s.audioLevel === 'number') value = s.audioLevel;
-        });
-        if (active) setLevel(value !== undefined
-          ? (value >= 0.005 ? 'Microphone input detected' : 'Low microphone input')
-          : r.localParticipant.isSpeaking ? 'LiveKit detects voice' : 'Input level unavailable');
-      } catch {
-        if (active) setLevel('Input level unavailable');
-      } finally { pending = false; }
-    };
-    void sample();
-    const timer = setInterval(sample, 1000);
-    return () => { active = false; clearInterval(timer); };
-  }, [session?.id, session?.mic]);
-
   async function stop() {
     const r = room.current;
     room.current = null;
     setSession(null);
+    setMicTrack(null);
     await r?.disconnect().catch(() => {});
     await AudioSession.stopAudioSession().catch(() => {});
     await api('/live', 'DELETE').catch(e => setError(e.message));
@@ -85,30 +58,35 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
         if (room.current !== r) return;
         room.current = null;
         setSession(null);
+        setMicTrack(null);
         setError('Your broadcast disconnected.');
         void AudioSession.stopAudioSession().catch(() => {});
         void api('/live', 'DELETE').catch(() => {});
       });
     try {
-      await AudioSession.configureAudio({ ios: { defaultOutput: 'speaker' } });
       await AudioSession.startAudioSession();
       await r.connect(grant.url, grant.token, { autoSubscribe: false });
-      await r.localParticipant.setMicrophoneEnabled(true);
-      setLevel('Checking microphone input');
+      const publication = await r.localParticipant.setMicrophoneEnabled(true);
+      if (!(publication?.audioTrack instanceof LocalAudioTrack)) {
+        throw new Error('Microphone track was not published.');
+      }
+      setMicTrack(publication.audioTrack);
       setSession({ id: grant.id, state: 'Connected', mic: true });
     } catch {
       room.current = null;
       await r.disconnect().catch(() => {});
       await AudioSession.stopAudioSession().catch(() => {});
       await api('/live', 'DELETE').catch(() => {});
-      throw new Error('Could not go live. Check microphone access in Settings and your connection.');
+      throw new Error('Could not publish the microphone. Check Sidewave microphone access in Settings and try again.');
     }
   }
 
   async function toggleMic() {
     const on = !session?.mic;
     try {
-      await room.current!.localParticipant.setMicrophoneEnabled(on);
+      const publication = await room.current!.localParticipant.setMicrophoneEnabled(on);
+      if (on && !(publication?.audioTrack instanceof LocalAudioTrack)) throw new Error('No microphone track.');
+      if (on && publication?.audioTrack instanceof LocalAudioTrack) setMicTrack(publication.audioTrack);
       setSession(s => s && { ...s, mic: on });
     } catch { throw new Error('Microphone unavailable. Check microphone access in Settings.'); }
   }
@@ -141,7 +119,7 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
         {session ? <>
           <Text style={big}>You are live</Text>
           <Text>{session.state}. Your mic is {session.mic ? 'on' : 'off'}.</Text>
-          <Text>{level}</Text>
+          {session.mic && micTrack ? <AudioMeter track={micTrack} label="Microphone input" /> : <Text>Microphone muted</Text>}
           <Button label={session.mic ? 'Mute mic' : 'Unmute mic'} onPress={() => attempt(toggleMic)} />
           <Button red label="End live" onPress={() => attempt(stop)} />
         </> : !token || switching ? <>
