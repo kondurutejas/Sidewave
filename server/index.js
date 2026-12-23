@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { AccessToken, RoomServiceClient, TrackSource } from 'livekit-server-sdk';
 
 const { LIVEKIT_URL: URL_, LIVEKIT_API_KEY: KEY, LIVEKIT_API_SECRET: SECRET, PORT = 3000 } = process.env;
+if (!URL_ || !KEY || !SECRET) throw new Error('LiveKit environment variables are required.');
 const rooms = new RoomServiceClient(URL_.replace(/^ws/, 'http'), KEY, SECRET);
-const db = new DatabaseSync('sidewave.db');
+const db = new DatabaseSync(process.env.SIDEWAVE_DB_PATH || 'sidewave.db');
 db.exec(`
 CREATE TABLE IF NOT EXISTS circles(id TEXT PRIMARY KEY, name TEXT, code TEXT UNIQUE);
 CREATE TABLE IF NOT EXISTS members(id TEXT PRIMARY KEY, token TEXT UNIQUE, name TEXT, circle TEXT);
@@ -40,6 +41,7 @@ async function grant(id, me, broadcasting = false) {
 
 const app = express();
 app.use(express.json({ limit: '2kb' }));
+app.get('/healthz', (_req, res) => res.json({ status: 'ok' }));
 const require = createRequire(import.meta.url);
 app.get('/assets/livekit.js', (_req, res) => res.sendFile(require.resolve('livekit-client')));
 app.use('/admin', express.static(fileURLToPath(new URL('./public/admin/', import.meta.url))));
@@ -135,4 +137,4 @@ app.delete('/live', async (req, res) => {
   res.json({});
 });
 
-app.listen(PORT, () => console.log('Sidewave API on ' + PORT));
+app.listen(PORT, '0.0.0.0', () => console.log('Sidewave API on ' + PORT));

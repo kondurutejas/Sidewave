@@ -16,6 +16,13 @@ server/          Express API and browser dashboard
 docs/            Project notes and handoff
 ```
 
+## Cloud hosting
+
+Sidewave includes a [Render Blueprint](render.yaml) for the Node server and a
+1 GB persistent disk for SQLite. See [the cloud setup guide](docs/CLOUD.md).
+The Blueprint is a deployment configuration; it does not create a service until
+you deploy it in Render.
+
 ## Logo assets
 
 The Sidewave mark is in `mobile/assets/sidewave-icon.svg`. On macOS, run
