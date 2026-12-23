@@ -1,0 +1,1 @@
+{"name":"sidewave-server","type":"module","engines":{"node":">=24"},"scripts":{"start":"node --env-file=.env index.js"},"dependencies":{"express":"^5","livekit-client":"^2.26.3","livekit-server-sdk":"^2"}}

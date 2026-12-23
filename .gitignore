@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+Pods/
+
+# Expo, Metro and JavaScript output
+.expo/
+dist/
+coverage/
+*.jsbundle
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Native build output and machine-local files
+build/
+DerivedData/
+.gradle/
+.kotlin/
+.cxx/
+local.properties
+.xcode.env.local
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.apk
+*.aab
+*.hprof
+
+# Local configuration and runtime data
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+# Editor and operating system files
+.DS_Store
+.idea/
+.vscode/
+*.swp

@@ -1,0 +1,5 @@
+{"expo":{"name":"Sidewave","slug":"sidewave","scheme":"sidewave",
+"ios":{"bundleIdentifier":"com.tejaskonduru.sidewave","infoPlist":{"UIBackgroundModes":["audio"],
+"NSMicrophoneUsageDescription":"Sidewave uses your mic when you go live."}},
+"android":{"package":"com.example.sidewave","permissions":["android.permission.RECORD_AUDIO"]},
+"plugins":["expo-router","expo-secure-store","@livekit/react-native-expo-plugin","@config-plugins/react-native-webrtc"]}}
