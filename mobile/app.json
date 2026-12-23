@@ -1,4 +1,4 @@
-{"expo":{"name":"Sidewave","slug":"sidewave","scheme":"sidewave",
+{"expo":{"name":"Sidewave","slug":"sidewave","scheme":"sidewave","icon":"./assets/sidewave-icon.png",
 "ios":{"bundleIdentifier":"com.tejaskonduru.sidewave","infoPlist":{"UIBackgroundModes":["audio"],
 "NSMicrophoneUsageDescription":"Sidewave uses your mic when you go live."}},
 "android":{"package":"com.example.sidewave","permissions":["android.permission.RECORD_AUDIO"]},

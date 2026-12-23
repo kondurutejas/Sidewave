@@ -16,6 +16,12 @@ server/          Express API and browser dashboard
 docs/            Project notes and handoff
 ```
 
+## Logo assets
+
+The Sidewave mark is in `mobile/assets/sidewave-icon.svg`. On macOS, run
+`sh scripts/generate-icons.sh` from the repository root to regenerate the
+iOS, Android, and browser assets. This requires Swift and ImageMagick.
+
 ## Start the server
 
 Requires Node 24+ and a LiveKit project.

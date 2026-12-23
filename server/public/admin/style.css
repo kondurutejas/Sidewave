@@ -4,6 +4,8 @@
 body { margin: 0; }
 main { max-width: 850px; margin: 0 auto; padding: 40px 22px; }
 header { margin-bottom: 28px; }
+.brand-lockup { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 750; letter-spacing: -.04em; }
+.brand-lockup img { width: 40px; height: 40px; border-radius: 10px; }
 .brand, .eyebrow { font-size: 12px; font-weight: 750; letter-spacing: .13em; color: #336777; }
 h1 { font-size: clamp(32px, 5vw, 48px); margin: 8px 0; letter-spacing: -.04em; }
 h2 { margin: 8px 0 14px; }

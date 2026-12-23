@@ -4,6 +4,7 @@ import { RemoteAudioTrack, Room, RoomEvent, Track } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Platform, SafeAreaView, Share, Text, TextInput, View } from 'react-native';
 import { AudioMeter } from './AudioMeter';
+import { Brand } from './Brand';
 import { Action } from './UI';
 
 const API = process.env.EXPO_PUBLIC_API_URL;
@@ -185,7 +186,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
   const title = { color: '#102A33', fontSize: 28, fontWeight: '700' as const };
   const header = (
     <View style={{ gap: 14, paddingBottom: 12 }}>
-      <Text style={{ color: '#174A5B', fontWeight: '700', letterSpacing: 2 }}>SIDEWAVE · ADMIN</Text>
+      <Brand compact />
       <Text style={title}>{circle?.name ?? 'Admin dashboard'}</Text>
       {!loaded ? <Text>Loading…</Text> : !token ? <>
         <Text>Create a circle and share its invite code with your broadcasters.</Text>

@@ -4,6 +4,7 @@ import { LocalAudioTrack, Room, RoomEvent } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 import { AudioMeter } from './AudioMeter';
+import { Brand } from './Brand';
 
 const API = process.env.EXPO_PUBLIC_API_URL;
 type Circle = { name: string; code: string; me: string; role: string; members: { id: string; name: string }[] };
@@ -116,6 +117,7 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#F2F7F8' }}>
       <ScrollView contentContainerStyle={{ padding: 24, gap: 16 }} keyboardShouldPersistTaps="handled">
+        <Brand compact />
         {session ? <>
           <Text style={big}>You are live</Text>
           <Text>{session.state}. Your mic is {session.mic ? 'on' : 'off'}.</Text>
