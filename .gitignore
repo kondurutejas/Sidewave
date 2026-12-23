@@ -4,6 +4,10 @@ Pods/
 
 # Expo, Metro and JavaScript output
 .expo/
+.wrangler/
+.dev.vars
+.dev.vars.*
+server/public/assets/livekit.js
 dist/
 coverage/
 *.jsbundle

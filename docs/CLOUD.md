@@ -1,29 +1,61 @@
-# Host Sidewave on Render
+# Host Sidewave on Cloudflare
 
-The `render.yaml` Blueprint defines one Node web service and a persistent disk.
-The configured region is Singapore. Change `region` before creating the
-service if another region is closer to your users.
+The API and browser dashboard run on Cloudflare Workers. D1 stores circles and
+members. The free plans have daily usage limits; LiveKit is billed separately
+according to your LiveKit plan. Keep the Workers account on the Free plan if
+you want to avoid paid hosting charges.
 
-The service uses Render's 0.5 CPU / 512 MB plan and a 1 GB disk. Check
-[Render pricing](https://render.com/pricing) before deploying. The service and
-disk are billed separately, and usage and LiveKit charges can also apply.
+## First deployment
 
-## Deploy
+You need a Cloudflare account and your existing LiveKit project settings.
+From the repository root, open Terminal and run:
 
-1. Commit and push the project, including `render.yaml`, to GitHub.
-2. In Render, choose **New → Blueprint** and select the Sidewave repository.
-3. Review the plan and region. Provide the LiveKit values when Render prompts
-   for `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`.
-4. Deploy the Blueprint. Copy the service's HTTPS address after it is live.
-5. Set `EXPO_PUBLIC_API_URL` in `mobile/.env` to that address and rebuild the
-   mobile app. The browser admin is at `https://YOUR-SERVICE.onrender.com/admin/`.
+```sh
+cd server
+npm ci
+npx wrangler login
+```
 
-The cloud service starts with a new database. If you need existing circles and
-sessions, arrange a private migration of `server/sidewave.db` to the persistent
-disk before switching the app. The database contains member and session data;
-keep it out of Git. Create a consistent SQLite backup while the local server
-is stopped or using SQLite's backup facility. Do not overwrite an active
-cloud database.
+Complete the Cloudflare sign in in your browser. Then create the database:
 
-After the app points to Render, your Mac and Cloudflare tunnel are no longer
-needed for the server. LiveKit Cloud continues to carry the audio.
+```sh
+npx wrangler d1 create sidewave --binding DB --update-config
+npx wrangler d1 migrations apply DB --remote
+```
+
+The first command writes the database ID to `wrangler.jsonc`. The new database
+starts empty; existing circles on your Mac are not copied. Create a new circle
+in the cloud dashboard after deployment.
+
+Deploy the Worker, then enter each LiveKit setting when Wrangler prompts:
+
+```sh
+npx wrangler deploy
+npx wrangler secret put LIVEKIT_URL
+npx wrangler secret put LIVEKIT_API_KEY
+npx wrangler secret put LIVEKIT_API_SECRET
+```
+
+Use the values from your LiveKit project. Enter them at the prompts; do not put
+them in source files or commit them to Git. Wrangler prints the Worker address,
+such as `https://sidewave-api.YOUR-SUBDOMAIN.workers.dev`. Open
+`https://sidewave-api.YOUR-SUBDOMAIN.workers.dev/admin/` for the dashboard.
+
+## Point the phone app at the cloud
+
+Set `EXPO_PUBLIC_API_URL` in `mobile/.env` to the Worker address, with no
+trailing slash. Rebuild and install the app in Xcode. If the app still has an
+old circle saved, choose **Remove saved circle** in Broadcaster or **Remove
+dashboard from this phone** in Admin, then create or join a new circle.
+
+## Later deployments
+
+From `server/`, run `npm ci`, then
+`npx wrangler d1 migrations apply DB --remote` and `npx wrangler deploy`.
+The LiveKit settings remain in Cloudflare between deployments.
+
+Cloudflare's free limits can change. Check the
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+and [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/) before
+expecting a large number of continuously connected dashboards. Live audio goes
+through LiveKit, which has its own limits.

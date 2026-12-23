@@ -221,4 +221,4 @@ setInterval(() => {
 }, 500);
 showDashboard(Boolean(token));
 if (token) void refresh();
-setInterval(() => void refresh(), 3000);
+setInterval(() => void refresh(), 10000);

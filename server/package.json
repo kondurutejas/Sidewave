@@ -1,1 +1,1 @@
-{"name":"sidewave-server","type":"module","engines":{"node":">=24 <25"},"scripts":{"start":"node --env-file-if-exists=.env index.js"},"dependencies":{"express":"^5","livekit-client":"^2.26.3","livekit-server-sdk":"^2"}}
+{"name":"sidewave-server","type":"module","engines":{"node":">=24 <25"},"scripts":{"start":"node --env-file-if-exists=.env index.js"},"dependencies":{"express":"^5","livekit-client":"^2.26.3","livekit-server-sdk":"^2"},"devDependencies":{"wrangler":"^4.177.0"}}

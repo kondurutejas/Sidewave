@@ -2,7 +2,7 @@ import { AudioSession } from '@livekit/react-native';
 import * as Store from 'expo-secure-store';
 import { LocalAudioTrack, Room, RoomEvent } from 'livekit-client';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, SafeAreaView, ScrollView, Text, TextInput, View } from 'react-native';
 import { AudioMeter } from './AudioMeter';
 import { Brand } from './Brand';
 
@@ -105,6 +105,16 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
     setForm(f => ({ ...f, code: '' }));
   }
 
+  function removeSavedCircle() {
+    Alert.alert('Remove saved circle?', 'You can join again with an invite code.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => void attempt(async () => {
+        await Store.deleteItemAsync('token');
+        setToken(null); setCircle(null); setSwitching(false);
+      }) },
+    ]);
+  }
+
   const Button = ({ label, onPress, red }: { label: string; onPress: () => void; red?: boolean }) => (
     <Pressable disabled={busy} onPress={onPress} accessibilityRole="button"
       style={{ backgroundColor: red ? '#B3261E' : '#174A5B', padding: 14, borderRadius: 8, opacity: busy ? 0.5 : 1 }}>
@@ -137,6 +147,7 @@ export default function Broadcaster({ onBack }: { onBack: () => void }) {
           <Button label="Go live" onPress={() => attempt(goLive)} />
           <Button label="Join another admin circle" onPress={() => { setSwitching(true); setError(''); }} />
         </>}
+        {token && !session && !switching && <Button label="Remove saved circle" onPress={removeSavedCircle} />}
         {!session && <Button label="Back to modes" onPress={onBack} />}
         {!!error && <Text accessibilityLiveRegion="polite" style={{ color: '#B3261E' }}>{error}</Text>}
       </ScrollView>

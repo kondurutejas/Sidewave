@@ -1,0 +1,15 @@
+{
+  "name": "sidewave-api",
+  "main": "cloudflare.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": "./public" },
+  "build": { "command": "node scripts/prepare-assets.mjs" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "sidewave",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

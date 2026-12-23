@@ -64,7 +64,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
       } finally { pending = false; }
     };
     void refresh();
-    const timer = setInterval(refresh, 3000);
+    const timer = setInterval(refresh, 10000);
     return () => { active = false; clearInterval(timer); };
   }, [token]);
 
@@ -176,7 +176,7 @@ export default function Admin({ onBack }: { onBack: () => void }) {
 
   async function forget() {
     await Store.deleteItemAsync(STORAGE);
-    setToken(null); setCircle(null); setName('');
+    setToken(null); setCircle(null); setName(''); setRefreshError('');
   }
 
   const members = circle?.members.filter(m => m.id !== circle.me) ?? [];

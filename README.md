@@ -18,10 +18,9 @@ docs/            Project notes and handoff
 
 ## Cloud hosting
 
-Sidewave includes a [Render Blueprint](render.yaml) for the Node server and a
-1 GB persistent disk for SQLite. See [the cloud setup guide](docs/CLOUD.md).
-The Blueprint is a deployment configuration; it does not create a service until
-you deploy it in Render.
+Sidewave can run on Cloudflare Workers and D1 using their free plans. See
+[the cloud setup guide](docs/CLOUD.md). LiveKit usage and its plan are separate.
+The configuration does not create a cloud service until you deploy it.
 
 ## Logo assets
 
